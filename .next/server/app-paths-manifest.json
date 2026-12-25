@@ -1,0 +1,13 @@
+{
+  "/api/auth/login/route": "app/api/auth/login/route.js",
+  "/api/dashboard/orders/route": "app/api/dashboard/orders/route.js",
+  "/api/dashboard/alerts/route": "app/api/dashboard/alerts/route.js",
+  "/api/sse/route": "app/api/sse/route.js",
+  "/api/dashboard/alerts/[id]/route": "app/api/dashboard/alerts/[id]/route.js",
+  "/login/page": "app/login/page.js",
+  "/r/[slug]/table/[tableNumber]/page": "app/r/[slug]/table/[tableNumber]/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/dashboard/kitchen/page": "app/dashboard/kitchen/page.js",
+  "/dashboard/tables/page": "app/dashboard/tables/page.js",
+  "/dashboard/alerts/page": "app/dashboard/alerts/page.js"
+}

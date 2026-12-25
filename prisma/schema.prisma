@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  OWNER
+  KITCHEN
+  WAITER
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID_CASH
+  PAID_CARD
+  PAID_QR
+}
+
+enum AlertType {
+  CALL_WAITER
+  REQUEST_BILL
+}
+
+enum AlertStatus {
+  PENDING
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+model Restaurant {
+  id                       String   @id @default(cuid())
+  name                     String
+  slug                     String   @unique
+  logoUrl                  String?
+  currency                 String   @default("PKR")
+  address                  String?
+  phone                    String?
+  // Payment settings (Direct-to-Restaurant)
+  paymentQrUrl             String?
+  paymentDetails           String?  // e.g. Raast ID, IBAN, JazzCash, Easypaisa details
+  // WhatsApp & Webhook Automation
+  whatsappEnabled          Boolean  @default(false)
+  ownerWhatsappNumber      String?
+  webhookNewOrderUrl       String?
+  webhookClosingSummaryUrl String?
+  webhookFeedbackUrl       String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  users          User[]
+  tables         Table[]
+  tableSessions  TableSession[]
+  categories     Category[]
+  dishes         Dish[]
+  orders         Order[]
+  alerts         WaiterAlert[]
+  inventoryItems InventoryItem[]
+  feedbacks      Feedback[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  restaurantId String?  // Null allowed only for SUPER_ADMIN
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(OWNER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+}
+
+model Table {
+  id           String   @id @default(cuid())
+  restaurantId String
+  tableNumber  Int
+  label        String?  // e.g. "Patio 1", "VIP Booth"
+  capacity     Int      @default(4)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  sessions   TableSession[]
+  orders     Order[]
+  alerts     WaiterAlert[]
+
+  @@unique([restaurantId, tableNumber])
+  @@index([restaurantId])
+}
+
+model TableSession {
+  id           String    @id @default(cuid())
+  restaurantId String
+  tableId      String
+  isActive     Boolean   @default(true)
+  startedAt    DateTime  @default(now())
+  closedAt     DateTime?
+
+  restaurant Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table      Table         @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  orders     Order[]
+  alerts     WaiterAlert[]
+
+  @@index([restaurantId, tableId, isActive])
+}
+
+model Category {
+  id           String   @id @default(cuid())
+  restaurantId String
+  name         String
+  description  String?
+  sortOrder    Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dishes     Dish[]
+
+  @@index([restaurantId])
+}
+
+model Dish {
+  id           String   @id @default(cuid())
+  restaurantId String
+  categoryId   String
+  name         String
+  description  String?
+  price        Int      // Stored in whole currency units (e.g. PKR 450)
+  imageUrl     String?
+  isAvailable  Boolean  @default(true) // One-click "Out of Stock" toggle
+  isVeg        Boolean  @default(false)
+  prepTimeMins Int      @default(15)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@index([restaurantId, categoryId])
+}
+
+model Order {
+  id             String        @id @default(cuid())
+  restaurantId   String
+  tableId        String
+  sessionId      String?
+  orderNumber    Int           // Sequential per-restaurant or daily display number
+  status         OrderStatus   @default(NEW)
+  paymentStatus  PaymentStatus @default(UNPAID)
+  totalAmount    Int
+  notes          String?
+  guestPhone     String?
+  whatsappOptIn  Boolean       @default(false)
+  feedbackSentAt DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  restaurant Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table      Table         @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  session    TableSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  items      OrderItem[]
+  feedback   Feedback?
+
+  @@index([restaurantId, status])
+  @@index([restaurantId, createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  dishId    String
+  dishName  String  // Snapshot at order time
+  unitPrice Int     // Snapshot at order time
+  quantity  Int
+  notes     String?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish  Dish  @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+model WaiterAlert {
+  id           String      @id @default(cuid())
+  restaurantId String
+  tableId      String
+  sessionId    String?
+  type         AlertType
+  status       AlertStatus @default(PENDING)
+  message      String?
+  createdAt    DateTime    @default(now())
+  resolvedAt   DateTime?
+
+  restaurant Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table      Table         @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  session    TableSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, status])
+}
+
+model InventoryItem {
+  id           String   @id @default(cuid())
+  restaurantId String
+  name         String
+  sku          String?
+  quantity     Float    @default(0)
+  unit         String   @default("kg") // kg, liters, pcs, packs
+  minThreshold Float    @default(5)
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+}
+
+model Feedback {
+  id           String   @id @default(cuid())
+  restaurantId String
+  orderId      String   @unique
+  rating       Int      // 1 to 5
+  comment      String?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+}
