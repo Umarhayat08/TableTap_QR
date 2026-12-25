@@ -1,8 +1,8 @@
 # TableTap QR — Multi-Tenant Restaurant QR Ordering & Kitchen SaaS
 
-A production-ready, multi-tenant Restaurant QR Ordering & Kitchen Management SaaS inspired by the **Restaurant QR Playbook** workflow.
+A production-ready, multi-tenant Restaurant QR Ordering & Kitchen Management SaaS .
 
-## Core Features (All 8 Playbook Jobs)
+## Core Features 
 1. **Multi-Tenant Architecture**: Strict `restaurantId` isolation across menus, tables, orders, inventory, alerts, and analytics. Default currency `PKR` (configurable per restaurant).
 2. **Guest Table QR Menu (`/r/[slug]/table/[tableNumber]`)**: Mobile-first menu with categories, availability status, cart drawer, order notes, optional WhatsApp opt-in, and ability to add items to an active table session.
 3. **Kitchen Display System (`/dashboard/kitchen`)**: Real-time SSE ticket board (`New`, `Preparing`, `Ready`) with live elapsed timers, dish notes, one-tap status buttons, and optional audio chime.
