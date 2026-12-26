@@ -4,7 +4,7 @@ A production-ready, multi-tenant Restaurant QR Ordering & Kitchen Management Saa
 
 ## Core Features 
 1. **Multi-Tenant Architecture**: Strict `restaurantId` isolation across menus, tables, orders, inventory, alerts, and analytics. Default currency `PKR` (configurable per restaurant).
-2. **Guest Table QR Menu (`/r/[slug]/table/[tableNumber]`)**: Mobile-first menu with categories, availability status, cart drawer, order notes, optional WhatsApp opt-in, and ability to add items to an active table session.
+2. **Guest Table QR Menu (`/r/[slug]/table/[tableNumber]`)**: Mobile-first menu with categories,availability status,cart drawer, order notes, optional WhatsApp opt-in, and ability to add items to an active table session.
 3. **Kitchen Display System (`/dashboard/kitchen`)**: Real-time SSE ticket board (`New`, `Preparing`, `Ready`) with live elapsed timers, dish notes, one-tap status buttons, and optional audio chime.
 4. **Live Guest Order Status**: Guests see real-time updates (`New -> Preparing -> Ready -> Served`) via SSE without refreshing.
 5. **Call Waiter & Request Bill**: Persistent guest buttons triggering instant alerts on `/dashboard/alerts` with `Acknowledge` and `Resolve` actions.
@@ -13,7 +13,6 @@ A production-ready, multi-tenant Restaurant QR Ordering & Kitchen Management Saa
 8. **WhatsApp & Webhook Automation**: Outbound webhooks for New Order, Closing Day Summary, and Opt-in Post-Meal Feedback + Meta WhatsApp Business Cloud API adapter (`src/lib/whatsapp.ts`) + Guest Rating page (`/r/[slug]/feedback/[orderId]`).
 
 ---
-
 ## Local Setup
 
 ### 1. Environment Variables
